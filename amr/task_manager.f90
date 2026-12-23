@@ -11,7 +11,6 @@ subroutine mdl_init
 #ifdef DO_RTZ
   use rtz_module, only: initialize_elements
 #endif
-  USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_FUNLOC, C_SIZEOF
 #ifndef WITHOUTMPI
   use mpi
 #endif
@@ -69,102 +68,13 @@ end subroutine master
 !##############################################################
 function worker_init(mdl) result(pst)
   use ramses_commons, only: pst_t, ramses_t
-  use call_back, only: ramses_function
+  use call_back, only: add_service
+  use services_module
   use mdl_parameters
-  use flag_utils, only: r_init_flag, r_ensure_ref_rules, r_ensure_subgrid, r_user_flag
-  use init_amr_module, only: r_init_amr, r_set_add
-  use params_module, only: r_broadcast_params,r_broadcast_global
-  use init_time_module, only: r_init_time
-  use init_hydro_module, only: r_init_hydro
-  use init_part_module, only: r_init_part, r_deallocate_gas
-  use input_part_grafic_module, only: r_input_part_grafic, r_input_trac_grafic, r_input_dust_grafic
-  use input_part_zoom_module, only: r_input_part_zoom
-  use input_part_ascii_module, only: r_input_part_ascii, r_input_star_ascii, r_input_sink_ascii
-  use input_part_restart_module, only: r_input_part_restart
-  use input_part_ramses_module, only: r_input_part_ramses
-  use input_part_gadget_module, only: r_input_part_gadget
-  use input_part_module, only: r_npart_max, r_mass_min_part, r_broadcast_mp_min, r_check_part_emission
-  use update_time_module, only: r_broadcast_aexp, r_hash_stats
-  use init_refine_basegrid_module, only:r_init_refine_basegrid,r_collect_noct,r_noct_tot,r_noct_min,r_noct_max,r_noct_stats,r_noct_used_max,out_noct_stats_t
-  use init_refine_restart_module, only: r_init_refine_restart
-  use init_refine_ramses_module, only: r_init_refine_ramses
-  use load_balance_module, only: r_load_balance,r_balance_part,r_broadcast_bound_key,r_collect_bound_key
-  use refine_utils, only: r_refine_fine, r_clean_dirty
-  use nbors_utils, only: r_grid_halo
-  use smooth_module, only: r_smooth_fine
-  use input_hydro_condinit_module, only: r_input_hydro_condinit
-  use input_hydro_grafic_module, only: r_input_hydro_grafic, r_input_refmap_grafic
-  use input_hydro_gadget_module, only: r_input_hydro_gadget
-  use upload_module, only: r_upload_fine
-  use move_fine_module, only: r_kick_drift_part
-  use output_amr_module, only: r_output_amr
-  use output_hydro_module, only: r_output_hydro
-  use output_poisson_module, only: r_output_poisson
-  use output_part_module, only: r_output_part
-  use synchro_hydro_fine_module, only: r_synchro_hydro_fine, r_gravity_hydro_fine
-  use source_hydro_fine_module, only: r_source_hydro_fine
-  use interpol_phi_module, only: r_save_phi_old
-  use courant_fine_module, only: r_courant_fine
-  use godunov_fine_module, only: r_godunov_fine,r_set_unew,r_set_uold,r_nimhd_fine
-  use cooling_fine_module, only: r_cooling_fine
-  use init_xion_module, only: r_init_xion
-  use star_formation_module, only: r_star_formation
-  use core_to_star_formation_module, only: r_core_to_star_formation
-  use sink_formation_module, only: r_sink_formation,r_sink_clump
-  use core_formation_module, only: r_core_formation,r_core_clump
-  use input_part_ascii_module, only: r_input_core_ascii
-  use tree_formation_module, only: r_tree_formation,r_tree_clump
-  use feedback_module, only: r_thermal_feedback, r_mechanical_feedback
-  use sink_evolution_module, only: r_sink_evolution
-  use sink_mechanical_module, only: r_sink_mechanical
-  use core_evolution_module, only: r_core_evolution,in_core_acc_t,out_core_acc_t
-  use core_retirement_module, only: r_core_retirement, &
-       in_core_retire_t,out_core_retire_t
-  use sink_merger_module, only: r_sink_merger
-  use core_merger_module, only: r_core_merger
-  use newdt_fine_module, only: r_newdt_part,r_broadcast_dt,r_max_B_and_Q
-  use rho_fine_module, only: r_split_part,r_sort_part
-#ifdef GRAV
-  use force_fine_module, only: r_force_analytic,r_compute_epot,r_compute_rhomax,r_gradient_phi
-  use rho_fine_module, only: r_multipole_leaf_cells,r_multipole_split_cells,r_broadcast_multipole,r_collect_multipole,&
-                            r_cic_multipole,r_cic_part,r_reset_rho
-  use phi_fine_cg_module, only: r_cmp_Ap_cg,r_cmp_pAp_cg,r_cmp_r2_cg,r_cmp_residual_cg,&
-                                r_make_initial_phi,r_recurrence_on_p,r_recurrence_x_and_r
-  use multigrid_fine_commons, only: r_init_mg,r_build_mg,r_cleanup_mg,r_noct_used_mg_max,r_make_mask,r_make_bc_rhs,&
-                                r_cmp_rhs_norm2
-  use multigrid_fine_coarse, only: r_restrict_mask,r_cmp_residual_mg,r_cmp_residual_norm2,r_restrict_residual,&
-                                r_reset_correction,r_set_scan_flag,r_gauss_seidel_mg,r_interpolate_and_correct
-#endif
-  use clump_finder_module, only: r_clump_finder
-  use clump_merger_module, only: r_deallocate_clump
-  use output_clump_module, only: r_output_clump
-  use core_clump_output_module, only: r_output_core_clump
-  use lightcone_module, only: r_output_lightcone
-  use movie_module, only: r_output_frame
+  use init_refine_basegrid_module, only: out_noct_stats_t
+  use core_evolution_module, only: in_core_acc_t, out_core_acc_t
+  use core_retirement_module, only: in_core_retire_t, out_core_retire_t
   use amr_parameters, only: nhilbert
-  use init_rt_module, only: r_init_rt
-  use rt_input_condinit_module, only: r_rt_input_condinit, r_rt_input_source_regions
-  use rt_upload_module, only: r_rt_upload_fine
-  use output_rt_module, only: r_output_rt
-  use rt_godunov_fine_module, only: r_rt_godunov_fine,r_set_rtunew,r_set_rtuold,r_set_emissivity
-  use update_rt_c_module, only: r_rt_neq_updates
-  use rt_star_feedback, only: r_star_rt_feedback
-  use init_cr_module, only: r_init_cr
-  use cr_godunov_fine_module, only: r_cr_godunov_fine,r_set_crunew,r_set_cruold,r_conserve_cr_flux
-  use cr_source_terms_module, only: r_cr_source_terms
-  use update_cr_c_module, only: r_cr_updates, r_broadcast_cr_c
-  use cr_input_condinit_module, only: r_cr_input_condinit
-  use cr_upload_module, only: r_cr_upload_fine
-  use output_cr_module, only: r_output_cr
-#if defined(_CUDA)
-  use gpu_manager, only: r_set_grid_device, r_transfer_grid_host
-#elif defined(_METAL)
-  use metal_runner, only: r_set_grid_device, r_transfer_grid_host
-#endif
-  use turb_driving, only: r_drive_turb
-  use turb_hydro_module, only: r_turb_hydro
-  use turb_init_module, only: r_init_turb
-  use turb_update_module, only: r_update_turb
 
   implicit none
 
@@ -189,172 +99,172 @@ function worker_init(mdl) result(pst)
   pst%s%g%ncpu=mdl_threads(pst%s%mdl)
 
   ! Input and output sizes are in units of integer (single precision)
-  call mdl_add_service(pst%s%mdl,MDL_CLEAN_STOP,             pst,C_FUNLOC(r_clean_stop),0,0,"clean_stop")
-  call mdl_add_service(pst%s%mdl,MDL_SET_ADD,                pst,C_FUNLOC(r_set_add),storage_size(dummy)/32,0, "set_add")
-  call mdl_add_service(pst%s%mdl,MDL_BCAST_PARAMS,           pst,C_FUNLOC(r_broadcast_params),storage_size(pst%s%r)/32,0,"broadcast_params")
-  call mdl_add_service(pst%s%mdl,MDL_HASH_STATS,             pst,C_FUNLOC(r_hash_stats),0,0,"hash_stats")
-  call mdl_add_service(pst%s%mdl,MDL_BCAST_GLOBAL,           pst,C_FUNLOC(r_broadcast_global),storage_size(pst%s%g)/32,0,"broadcast_global")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_AMR,               pst,C_FUNLOC(r_init_amr),0,0,"init_amr")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_TIME,              pst,C_FUNLOC(r_init_time),0,0,"init_time")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_HYDRO,             pst,C_FUNLOC(r_init_hydro),0,0,"init_hydro")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_PART,              pst,C_FUNLOC(r_init_part),0,0,"init_part")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_PART_GRAFIC,      pst,C_FUNLOC(r_input_part_grafic),storage_size(pst%s%p%npart_tot)/32,0,"input_part_grafic")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_TRAC_GRAFIC,      pst,C_FUNLOC(r_input_trac_grafic),storage_size(pst%s%p%npart_tot)/32,0,"input_trac_grafic")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_DUST_GRAFIC,      pst,C_FUNLOC(r_input_dust_grafic),storage_size(pst%s%p%npart_tot)/32,0,"input_dust_grafic")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_PART_ZOOM,        pst,C_FUNLOC(r_input_part_zoom),1,3,"input_part_zoom")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_PART_ASCII,       pst,C_FUNLOC(r_input_part_ascii),storage_size(pst%s%p%npart_tot)/32,0,"input_part_ascii")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_STAR_ASCII,       pst,C_FUNLOC(r_input_star_ascii),storage_size(pst%s%p%npart_tot)/32,0,"input_star_ascii")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_SINK_ASCII,       pst,C_FUNLOC(r_input_sink_ascii),storage_size(pst%s%p%npart_tot)/32,0,"input_sink_ascii")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_CORE_ASCII,       pst,C_FUNLOC(r_input_core_ascii),storage_size(pst%s%p%npart_tot)/32,0,"input_core_ascii")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_PART_RESTART,     pst,C_FUNLOC(r_input_part_restart),(MDL_MAX_CPU+1),0,"input_part_restart")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_PART_RAMSES,      pst,C_FUNLOC(r_input_part_ramses),(MDL_MAX_CPU+1),0,"input_part_ramses")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_PART_GADGET,      pst,C_FUNLOC(r_input_part_gadget),MDL_MAX_CPU,6,"input_part_gadget")
-  call mdl_add_service(pst%s%mdl,MDL_DEALLOCATE_GAS,         pst,C_FUNLOC(r_deallocate_gas),MDL_MAX_CPU,0,"input_part_gadget")
-  call mdl_add_service(pst%s%mdl,MDL_NPART_MAX,              pst,C_FUNLOC(r_npart_max),0,1,"npart_max")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_FLAG,              pst,C_FUNLOC(r_init_flag),1,1,"init_flag")
-  call mdl_add_service(pst%s%mdl,MDL_USER_FLAG,              pst,C_FUNLOC(r_user_flag),1,1,"user_flag")
-  call mdl_add_service(pst%s%mdl,MDL_ENSURE_SUBGRID,         pst,C_FUNLOC(r_ensure_subgrid),1,0,"ensure_subgrid")
-  call mdl_add_service(pst%s%mdl,MDL_ENSURE_REF_RULES,       pst,C_FUNLOC(r_ensure_ref_rules),1,0,"ensure_ref_rules")
-  call mdl_add_service(pst%s%mdl,MDL_COLLECT_NOCT,           pst,C_FUNLOC(r_collect_noct),1,ncpu*storage_size(dummy)/32,"collect_noct")
-  call mdl_add_service(pst%s%mdl,MDL_NOCT_TOT,               pst,C_FUNLOC(r_noct_tot),1,2,"noct_tot")
-  call mdl_add_service(pst%s%mdl,MDL_NOCT_MIN,               pst,C_FUNLOC(r_noct_min),1,1,"noct_min")
-  call mdl_add_service(pst%s%mdl,MDL_NOCT_MAX,               pst,C_FUNLOC(r_noct_max),1,1,"noct_max")
-  call mdl_add_service(pst%s%mdl,MDL_NOCT_STATS,             pst,C_FUNLOC(r_noct_stats),1,storage_size(dummy_noct_stats)/32,"noct_stats")
-  call mdl_add_service(pst%s%mdl,MDL_NOCT_USED_MAX,          pst,C_FUNLOC(r_noct_used_max),1,1,"noct_used_max")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_REFINE_BASEGRID,   pst,C_FUNLOC(r_init_refine_basegrid),1,0,"init_refine_basegrid")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_REFINE_RESTART,    pst,C_FUNLOC(r_init_refine_restart),0,2*nhilbert*(pst%s%g%ncpu+1),"init_refine_restart")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_REFINE_RAMSES,     pst,C_FUNLOC(r_init_refine_ramses),0,2*nhilbert*(pst%s%g%ncpu+1),"init_refine_ramses")
-  call mdl_add_service(pst%s%mdl,MDL_COLLECT_BOUND_KEY,      pst,C_FUNLOC(r_collect_bound_key),(MDL_MAX_CPU+1),nhilbert*(ncpu+1)*storage_size(dummy8)/32,"collect_bound_key")
-  call mdl_add_service(pst%s%mdl,MDL_BROADCAST_BOUND_KEY,    pst,C_FUNLOC(r_broadcast_bound_key),nhilbert*(ncpu+1)*storage_size(dummy8)/32 + 1,0,"broadcast_bound_key")
-  call mdl_add_service(pst%s%mdl,MDL_LOAD_BALANCE,           pst,C_FUNLOC(r_load_balance),1,0,"load_balance")
-  call mdl_add_service(pst%s%mdl,MDL_BALANCE_PART,           pst,C_FUNLOC(r_balance_part),0,0,"balance_part")
-  call mdl_add_service(pst%s%mdl,MDL_GRID_HALO,              pst,C_FUNLOC(r_grid_halo),2,0,"grid_halo")
-  call mdl_add_service(pst%s%mdl,MDL_REFINE_FINE,            pst,C_FUNLOC(r_refine_fine),1,2,"refine_fine")
-  call mdl_add_service(pst%s%mdl,MDL_CLEAN_DIRTY,            pst,C_FUNLOC(r_clean_dirty),1,0,"clean_dirty")
-  call mdl_add_service(pst%s%mdl,MDL_SMOOTH_FINE,            pst,C_FUNLOC(r_smooth_fine),1,1,"smooth_fine")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_HYDRO_CONDINIT,   pst,C_FUNLOC(r_input_hydro_condinit),1,0,"input_hydro_condinit")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_HYDRO_GRAFIC,     pst,C_FUNLOC(r_input_hydro_grafic),0,0,"input_hydro_grafic")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_REFMAP_GRAFIC,    pst,C_FUNLOC(r_input_refmap_grafic),0,0,"input_refmap_grafic")
-  call mdl_add_service(pst%s%mdl,MDL_INPUT_HYDRO_GADGET,     pst,C_FUNLOC(r_input_hydro_gadget),0,0,"input_hydro_gadget")
-  call mdl_add_service(pst%s%mdl,MDL_UPLOAD_FINE,            pst,C_FUNLOC(r_upload_fine),1,0,"upload_fine")
-  call mdl_add_service(pst%s%mdl,MDL_KICK_DRIFT_PART,        pst,C_FUNLOC(r_kick_drift_part),0,0,"kick_drift_part")
-  call mdl_add_service(pst%s%mdl,MDL_MASS_MIN_PART,          pst,C_FUNLOC(r_mass_min_part),0,2,"mass_min_part")
-  call mdl_add_service(pst%s%mdl,MDL_BROADCAST_MP_MIN,       pst,C_FUNLOC(r_broadcast_mp_min),0,0,"broadcast_mp_min")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_AMR,             pst,C_FUNLOC(r_output_amr),flen,0,"output_amr")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_HYDRO,           pst,C_FUNLOC(r_output_hydro),flen,0,"output_hydro")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_CLUMP,           pst,C_FUNLOC(r_output_clump),flen,0,"output_clump")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_CORE_CLUMP, &
-       pst,C_FUNLOC(r_output_core_clump),flen,0,"output_core_clump")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_FRAME,           pst,C_FUNLOC(r_output_frame),2,2*pst%s%r%nw_frame*pst%s%r%nh_frame,"output_frame")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_POISSON,         pst,C_FUNLOC(r_output_poisson),flen/4,0,"output_poisson")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_PART,            pst,C_FUNLOC(r_output_part),flen/4,0,"output_part")
-  call mdl_add_service(pst%s%mdl,MDL_BROADCAST_AEXP,         pst,C_FUNLOC(r_broadcast_aexp),4,0,"broadcast_aexp")
-  call mdl_add_service(pst%s%mdl,MDL_COURANT_FINE,           pst,C_FUNLOC(r_courant_fine),1,8,"courant_fine")
-  call mdl_add_service(pst%s%mdl,MDL_GODUNOV_FINE,           pst,C_FUNLOC(r_godunov_fine),1,0,"godunov_fine")
-  call mdl_add_service(pst%s%mdl,MDL_SET_UNEW,               pst,C_FUNLOC(r_set_unew),1,0,"set_unew")
-  call mdl_add_service(pst%s%mdl,MDL_SET_UOLD,               pst,C_FUNLOC(r_set_uold),1,0,"set_uold")
-  call mdl_add_service(pst%s%mdl,MDL_NIMHD_FINE,             pst,C_FUNLOC(r_nimhd_fine),2,0,"nimhd_fine")
-  call mdl_add_service(pst%s%mdl,MDL_COOLING_FINE,           pst,C_FUNLOC(r_cooling_fine),1,0,"cooling_fine")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_XION,              pst,C_FUNLOC(r_init_xion),1,0,"init_xion")
-  call mdl_add_service(pst%s%mdl,MDL_STAR_FORMATION,         pst,C_FUNLOC(r_star_formation),1,2,"star_formation")
-  call mdl_add_service(pst%s%mdl,MDL_CORE_TO_STAR_FORMATION, &
-       pst,C_FUNLOC(r_core_to_star_formation),1,2,"core_to_star_formation")
-  call mdl_add_service(pst%s%mdl,MDL_SINK_FORMATION,         pst,C_FUNLOC(r_sink_formation),1,2,"sink_formation")
-  call mdl_add_service(pst%s%mdl,MDL_SINK_CLUMP,             pst,C_FUNLOC(r_sink_clump),1,2,"sink_clump")
-  call mdl_add_service(pst%s%mdl,MDL_CORE_FORMATION, pst,C_FUNLOC(r_core_formation),1,2,"core_formation")
-  call mdl_add_service(pst%s%mdl,MDL_CORE_CLUMP,     pst,C_FUNLOC(r_core_clump),1,2,"core_clump")
-  call mdl_add_service(pst%s%mdl,MDL_TREE_FORMATION,         pst,C_FUNLOC(r_tree_formation),1,2,"tree_formation")
-  call mdl_add_service(pst%s%mdl,MDL_TREE_CLUMP,             pst,C_FUNLOC(r_tree_clump),1,2,"tree_clump")
-  call mdl_add_service(pst%s%mdl,MDL_THERMAL_FEEDBACK,       pst,C_FUNLOC(r_thermal_feedback),4,2,"thermal_feedback")
-  call mdl_add_service(pst%s%mdl,MDL_MECHANICAL_FEEDBACK,    pst,C_FUNLOC(r_mechanical_feedback),4,2,"mechanical_feedback")
-  call mdl_add_service(pst%s%mdl,MDL_SINK_EVOLUTION,         pst,C_FUNLOC(r_sink_evolution),4,2,"sink_evolution")
-  call mdl_add_service(pst%s%mdl,MDL_SINK_MECHANICAL,        pst,C_FUNLOC(r_sink_mechanical),6,2,"sink_mechanical")
-  call mdl_add_service(pst%s%mdl,MDL_CORE_EVOLUTION, pst,C_FUNLOC(r_core_evolution), &
+  call add_service(pst,MDL_CLEAN_STOP,             s_clean_stop,0,0,"clean_stop")
+  call add_service(pst,MDL_SET_ADD,                s_set_add,storage_size(dummy)/32,0, "set_add")
+  call add_service(pst,MDL_BCAST_PARAMS,           s_broadcast_params,storage_size(pst%s%r)/32,0,"broadcast_params")
+  call add_service(pst,MDL_HASH_STATS,             s_hash_stats,0,0,"hash_stats")
+  call add_service(pst,MDL_BCAST_GLOBAL,           s_broadcast_global,storage_size(pst%s%g)/32,0,"broadcast_global")
+  call add_service(pst,MDL_INIT_AMR,               s_init_amr,0,0,"init_amr")
+  call add_service(pst,MDL_INIT_TIME,              s_init_time,0,0,"init_time")
+  call add_service(pst,MDL_INIT_HYDRO,             s_init_hydro,0,0,"init_hydro")
+  call add_service(pst,MDL_INIT_PART,              s_init_part,0,0,"init_part")
+  call add_service(pst,MDL_INPUT_PART_GRAFIC,      s_input_part_grafic,storage_size(pst%s%p%npart_tot)/32,0,"input_part_grafic")
+  call add_service(pst,MDL_INPUT_TRAC_GRAFIC,      s_input_trac_grafic,storage_size(pst%s%p%npart_tot)/32,0,"input_trac_grafic")
+  call add_service(pst,MDL_INPUT_DUST_GRAFIC,      s_input_dust_grafic,storage_size(pst%s%p%npart_tot)/32,0,"input_dust_grafic")
+  call add_service(pst,MDL_INPUT_PART_ZOOM,        s_input_part_zoom,1,3,"input_part_zoom")
+  call add_service(pst,MDL_INPUT_PART_ASCII,       s_input_part_ascii,storage_size(pst%s%p%npart_tot)/32,0,"input_part_ascii")
+  call add_service(pst,MDL_INPUT_STAR_ASCII,       s_input_star_ascii,storage_size(pst%s%p%npart_tot)/32,0,"input_star_ascii")
+  call add_service(pst,MDL_INPUT_SINK_ASCII,       s_input_sink_ascii,storage_size(pst%s%p%npart_tot)/32,0,"input_sink_ascii")
+  call add_service(pst,MDL_INPUT_CORE_ASCII,       s_input_core_ascii,storage_size(pst%s%p%npart_tot)/32,0,"input_core_ascii")
+  call add_service(pst,MDL_INPUT_PART_RESTART,     s_input_part_restart,(MDL_MAX_CPU+1),0,"input_part_restart")
+  call add_service(pst,MDL_INPUT_PART_RAMSES,      s_input_part_ramses,(MDL_MAX_CPU+1),0,"input_part_ramses")
+  call add_service(pst,MDL_INPUT_PART_GADGET,      s_input_part_gadget,MDL_MAX_CPU,6,"input_part_gadget")
+  call add_service(pst,MDL_DEALLOCATE_GAS,         s_deallocate_gas,MDL_MAX_CPU,0,"input_part_gadget")
+  call add_service(pst,MDL_NPART_MAX,              s_npart_max,0,1,"npart_max")
+  call add_service(pst,MDL_INIT_FLAG,              s_init_flag,1,1,"init_flag")
+  call add_service(pst,MDL_USER_FLAG,              s_user_flag,1,1,"user_flag")
+  call add_service(pst,MDL_ENSURE_SUBGRID,         s_ensure_subgrid,1,0,"ensure_subgrid")
+  call add_service(pst,MDL_ENSURE_REF_RULES,       s_ensure_ref_rules,1,0,"ensure_ref_rules")
+  call add_service(pst,MDL_COLLECT_NOCT,           s_collect_noct,1,ncpu*storage_size(dummy)/32,"collect_noct")
+  call add_service(pst,MDL_NOCT_TOT,               s_noct_tot,1,2,"noct_tot")
+  call add_service(pst,MDL_NOCT_MIN,               s_noct_min,1,1,"noct_min")
+  call add_service(pst,MDL_NOCT_MAX,               s_noct_max,1,1,"noct_max")
+  call add_service(pst,MDL_NOCT_STATS,             s_noct_stats,1,storage_size(dummy_noct_stats)/32,"noct_stats")
+  call add_service(pst,MDL_NOCT_USED_MAX,          s_noct_used_max,1,1,"noct_used_max")
+  call add_service(pst,MDL_INIT_REFINE_BASEGRID,   s_init_refine_basegrid,1,0,"init_refine_basegrid")
+  call add_service(pst,MDL_INIT_REFINE_RESTART,    s_init_refine_restart,0,2*nhilbert*(pst%s%g%ncpu+1),"init_refine_restart")
+  call add_service(pst,MDL_INIT_REFINE_RAMSES,     s_init_refine_ramses,0,2*nhilbert*(pst%s%g%ncpu+1),"init_refine_ramses")
+  call add_service(pst,MDL_COLLECT_BOUND_KEY,      s_collect_bound_key,(MDL_MAX_CPU+1),nhilbert*(ncpu+1)*storage_size(dummy8)/32,"collect_bound_key")
+  call add_service(pst,MDL_BROADCAST_BOUND_KEY,    s_broadcast_bound_key,nhilbert*(ncpu+1)*storage_size(dummy8)/32 + 1,0,"broadcast_bound_key")
+  call add_service(pst,MDL_LOAD_BALANCE,           s_load_balance,1,0,"load_balance")
+  call add_service(pst,MDL_BALANCE_PART,           s_balance_part,0,0,"balance_part")
+  call add_service(pst,MDL_GRID_HALO,              s_grid_halo,2,0,"grid_halo")
+  call add_service(pst,MDL_REFINE_FINE,            s_refine_fine,1,2,"refine_fine")
+  call add_service(pst,MDL_CLEAN_DIRTY,            s_clean_dirty,1,0,"clean_dirty")
+  call add_service(pst,MDL_SMOOTH_FINE,            s_smooth_fine,1,1,"smooth_fine")
+  call add_service(pst,MDL_INPUT_HYDRO_CONDINIT,   s_input_hydro_condinit,1,0,"input_hydro_condinit")
+  call add_service(pst,MDL_INPUT_HYDRO_GRAFIC,     s_input_hydro_grafic,0,0,"input_hydro_grafic")
+  call add_service(pst,MDL_INPUT_REFMAP_GRAFIC,    s_input_refmap_grafic,0,0,"input_refmap_grafic")
+  call add_service(pst,MDL_INPUT_HYDRO_GADGET,     s_input_hydro_gadget,0,0,"input_hydro_gadget")
+  call add_service(pst,MDL_UPLOAD_FINE,            s_upload_fine,1,0,"upload_fine")
+  call add_service(pst,MDL_KICK_DRIFT_PART,        s_kick_drift_part,0,0,"kick_drift_part")
+  call add_service(pst,MDL_MASS_MIN_PART,          s_mass_min_part,0,2,"mass_min_part")
+  call add_service(pst,MDL_BROADCAST_MP_MIN,       s_broadcast_mp_min,0,0,"broadcast_mp_min")
+  call add_service(pst,MDL_OUTPUT_AMR,             s_output_amr,flen,0,"output_amr")
+  call add_service(pst,MDL_OUTPUT_HYDRO,           s_output_hydro,flen,0,"output_hydro")
+  call add_service(pst,MDL_OUTPUT_CLUMP,           s_output_clump,flen,0,"output_clump")
+  call add_service(pst,MDL_OUTPUT_CORE_CLUMP, &
+       s_output_core_clump,flen,0,"output_core_clump")
+  call add_service(pst,MDL_OUTPUT_FRAME,           s_output_frame,2,2*pst%s%r%nw_frame*pst%s%r%nh_frame,"output_frame")
+  call add_service(pst,MDL_OUTPUT_POISSON,         s_output_poisson,flen/4,0,"output_poisson")
+  call add_service(pst,MDL_OUTPUT_PART,            s_output_part,flen/4,0,"output_part")
+  call add_service(pst,MDL_BROADCAST_AEXP,         s_broadcast_aexp,4,0,"broadcast_aexp")
+  call add_service(pst,MDL_COURANT_FINE,           s_courant_fine,1,8,"courant_fine")
+  call add_service(pst,MDL_GODUNOV_FINE,           s_godunov_fine,1,0,"godunov_fine")
+  call add_service(pst,MDL_SET_UNEW,               s_set_unew,1,0,"set_unew")
+  call add_service(pst,MDL_SET_UOLD,               s_set_uold,1,0,"set_uold")
+  call add_service(pst,MDL_NIMHD_FINE,             s_nimhd_fine,2,0,"nimhd_fine")
+  call add_service(pst,MDL_COOLING_FINE,           s_cooling_fine,1,0,"cooling_fine")
+  call add_service(pst,MDL_INIT_XION,              s_init_xion,1,0,"init_xion")
+  call add_service(pst,MDL_STAR_FORMATION,         s_star_formation,1,2,"star_formation")
+  call add_service(pst,MDL_CORE_TO_STAR_FORMATION, &
+       s_core_to_star_formation,1,2,"core_to_star_formation")
+  call add_service(pst,MDL_SINK_FORMATION,         s_sink_formation,1,2,"sink_formation")
+  call add_service(pst,MDL_SINK_CLUMP,             s_sink_clump,1,2,"sink_clump")
+  call add_service(pst,MDL_CORE_FORMATION, s_core_formation,1,2,"core_formation")
+  call add_service(pst,MDL_CORE_CLUMP,     s_core_clump,1,2,"core_clump")
+  call add_service(pst,MDL_TREE_FORMATION,         s_tree_formation,1,2,"tree_formation")
+  call add_service(pst,MDL_TREE_CLUMP,             s_tree_clump,1,2,"tree_clump")
+  call add_service(pst,MDL_THERMAL_FEEDBACK,       s_thermal_feedback,4,2,"thermal_feedback")
+  call add_service(pst,MDL_MECHANICAL_FEEDBACK,    s_mechanical_feedback,4,2,"mechanical_feedback")
+  call add_service(pst,MDL_SINK_EVOLUTION,         s_sink_evolution,4,2,"sink_evolution")
+  call add_service(pst,MDL_SINK_MECHANICAL,        s_sink_mechanical,6,2,"sink_mechanical")
+  call add_service(pst,MDL_CORE_EVOLUTION, s_core_evolution, &
        storage_size(dummy_core_acc_in)/32,storage_size(dummy_core_acc_out)/32,"core_evolution")
-  call mdl_add_service(pst%s%mdl,MDL_CORE_RETIREMENT, &
-       pst,C_FUNLOC(r_core_retirement), &
+  call add_service(pst,MDL_CORE_RETIREMENT, &
+       s_core_retirement, &
        storage_size(dummy_core_retire_in)/32, &
        storage_size(dummy_core_retire_out)/32,"core_retirement")
-  call mdl_add_service(pst%s%mdl,MDL_SINK_MERGER,            pst,C_FUNLOC(r_sink_merger),1,0,"sink_merger")
-  call mdl_add_service(pst%s%mdl,MDL_CORE_MERGER,    pst,C_FUNLOC(r_core_merger),1,0,"core_merger")
-  call mdl_add_service(pst%s%mdl,MDL_NEWDT_PART,             pst,C_FUNLOC(r_newdt_part),0,0,"newdt_part")
-  call mdl_add_service(pst%s%mdl,MDL_MAX_B_AND_Q,            pst,C_FUNLOC(r_max_B_and_Q),1,4,"max_B_and_Q")
-  call mdl_add_service(pst%s%mdl,MDL_BROADCAST_DT,           pst,C_FUNLOC(r_broadcast_dt),24,0,"broadcast_dt")
-  call mdl_add_service(pst%s%mdl,MDL_SYNCHRO_HYDRO_FINE,     pst,C_FUNLOC(r_synchro_hydro_fine),3,0,"synchro_hydro_fine")
-  call mdl_add_service(pst%s%mdl,MDL_GRAVITY_HYDRO_FINE,     pst,C_FUNLOC(r_gravity_hydro_fine),1,0,"gravity_hydro_fine")
-  call mdl_add_service(pst%s%mdl,MDL_SOURCE_HYDRO_FINE,      pst,C_FUNLOC(r_source_hydro_fine),1,0,"source_hydro_fine")
-  call mdl_add_service(pst%s%mdl,MDL_CLUMP_FINDER,           pst,C_FUNLOC(r_clump_finder),1,0,"clump_finder")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_LIGHTCONE,       pst,C_FUNLOC(r_output_lightcone),1,0,"output_lightcone")
-  call mdl_add_service(pst%s%mdl,MDL_CLUMP_DEALLOC,          pst,C_FUNLOC(r_deallocate_clump),1,0,"deallocate_clump")
-  call mdl_add_service(pst%s%mdl,MDL_SPLIT_PART,             pst,C_FUNLOC(r_split_part),0,0,"split_part")
-  call mdl_add_service(pst%s%mdl,MDL_SORT_PART,              pst,C_FUNLOC(r_sort_part),0,0,"sort_part")
+  call add_service(pst,MDL_SINK_MERGER,            s_sink_merger,1,0,"sink_merger")
+  call add_service(pst,MDL_CORE_MERGER,    s_core_merger,1,0,"core_merger")
+  call add_service(pst,MDL_NEWDT_PART,             s_newdt_part,0,0,"newdt_part")
+  call add_service(pst,MDL_MAX_B_AND_Q,            s_max_B_and_Q,1,4,"max_B_and_Q")
+  call add_service(pst,MDL_BROADCAST_DT,           s_broadcast_dt,24,0,"broadcast_dt")
+  call add_service(pst,MDL_SYNCHRO_HYDRO_FINE,     s_synchro_hydro_fine,3,0,"synchro_hydro_fine")
+  call add_service(pst,MDL_GRAVITY_HYDRO_FINE,     s_gravity_hydro_fine,1,0,"gravity_hydro_fine")
+  call add_service(pst,MDL_SOURCE_HYDRO_FINE,      s_source_hydro_fine,1,0,"source_hydro_fine")
+  call add_service(pst,MDL_CLUMP_FINDER,           s_clump_finder,1,0,"clump_finder")
+  call add_service(pst,MDL_OUTPUT_LIGHTCONE,       s_output_lightcone,1,0,"output_lightcone")
+  call add_service(pst,MDL_CLUMP_DEALLOC,          s_deallocate_clump,1,0,"deallocate_clump")
+  call add_service(pst,MDL_SPLIT_PART,             s_split_part,0,0,"split_part")
+  call add_service(pst,MDL_SORT_PART,              s_sort_part,0,0,"sort_part")
 #ifdef GRAV
-  call mdl_add_service(pst%s%mdl,MDL_MULTIPOLE_LEAF_CELLS,   pst,C_FUNLOC(r_multipole_leaf_cells),1,0,"multipole_leaf_cells")
-  call mdl_add_service(pst%s%mdl,MDL_MULTIPOLE_SPLIT_CELLS,  pst,C_FUNLOC(r_multipole_split_cells),1,0,"multipole_split_cells")
-  call mdl_add_service(pst%s%mdl,MDL_RESET_RHO,              pst,C_FUNLOC(r_reset_rho),1,0,"reset_rho")
-  call mdl_add_service(pst%s%mdl,MDL_CIC_MULTIPOLE,          pst,C_FUNLOC(r_cic_multipole),1,0,"cic_multipole")
-  call mdl_add_service(pst%s%mdl,MDL_CIC_PART,               pst,C_FUNLOC(r_cic_part),0,0,"cic_part")
-  call mdl_add_service(pst%s%mdl,MDL_COLLECT_MULTIPOLE,      pst,C_FUNLOC(r_collect_multipole),1,storage_size(pst%s%g%multipole)/32,"collect_multipole")
-  call mdl_add_service(pst%s%mdl,MDL_COMPUTE_RHOMAX,         pst,C_FUNLOC(r_compute_rhomax),1,2,"compute_rhomax")
-  call mdl_add_service(pst%s%mdl,MDL_BROADCAST_MULTIPOLE,    pst,C_FUNLOC(r_broadcast_multipole),storage_size(pst%s%g%multipole)/32,0,"broadcast_multipole")
-  call mdl_add_service(pst%s%mdl,MDL_SAVE_PHI_OLD,           pst,C_FUNLOC(r_save_phi_old),1,0,"save_phi_old")
-  call mdl_add_service(pst%s%mdl,MDL_FORCE_ANALYTIC,         pst,C_FUNLOC(r_force_analytic),1,0,"force_analytic")
-  call mdl_add_service(pst%s%mdl,MDL_GRADIENT_PHI,           pst,C_FUNLOC(r_gradient_phi),2,0,"gradient_phi")
-  call mdl_add_service(pst%s%mdl,MDL_COMPUTE_EPOT,           pst,C_FUNLOC(r_compute_epot),1,2,"compute_epot")
-  call mdl_add_service(pst%s%mdl,MDL_MAKE_INITIAL_PHI,       pst,C_FUNLOC(r_make_initial_phi),2,0,"make_initial_phi")
-  call mdl_add_service(pst%s%mdl,MDL_RECURRENCE_ON_P,        pst,C_FUNLOC(r_recurrence_on_p),0,0,"recurrence_on_p")
-  call mdl_add_service(pst%s%mdl,MDL_RECURRENCE_X_AND_R,     pst,C_FUNLOC(r_recurrence_x_and_r),0,0,"recurrence_x_and_r")
-  call mdl_add_service(pst%s%mdl,MDL_CMP_AP_CG,              pst,C_FUNLOC(r_cmp_Ap_cg),1,0,"cmp_Ap_cg")
-  call mdl_add_service(pst%s%mdl,MDL_CMP_RESIDUAL_CG,        pst,C_FUNLOC(r_cmp_residual_cg),0,2,"cmp_residual_cg")
-  call mdl_add_service(pst%s%mdl,MDL_CMP_R2_CG,              pst,C_FUNLOC(r_cmp_r2_cg),0,2,"cmp_r2_cg")
-  call mdl_add_service(pst%s%mdl,MDL_CMP_PAP_CG,             pst,C_FUNLOC(r_cmp_pAp_cg),0,2,"cmp_pAp_cg")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_MG,                pst,C_FUNLOC(r_init_mg),1,0,"init_mg")
-  call mdl_add_service(pst%s%mdl,MDL_BUILD_MG,               pst,C_FUNLOC(r_build_mg),1,0,"build_mg")
-  call mdl_add_service(pst%s%mdl,MDL_CLEANUP_MG,             pst,C_FUNLOC(r_cleanup_mg),1,0,"cleanup_mg")
-  call mdl_add_service(pst%s%mdl,MDL_NOCT_USED_MG_MAX,       pst,C_FUNLOC(r_noct_used_mg_max),1,1,"noct_used_mg_max")
-  call mdl_add_service(pst%s%mdl,MDL_MAKE_MASK,              pst,C_FUNLOC(r_make_mask),4,0,"make_mask")
-  call mdl_add_service(pst%s%mdl,MDL_MAKE_BC_RHS,            pst,C_FUNLOC(r_make_bc_rhs),2,0,"make_bc_rhs")
-  call mdl_add_service(pst%s%mdl,MDL_RESTRICT_MASK,          pst,C_FUNLOC(r_restrict_mask),1,1,"restrict_mask")
-  call mdl_add_service(pst%s%mdl,MDL_CMP_RESIDUAL_MG,        pst,C_FUNLOC(r_cmp_residual_mg),2,0,"cmp_residual_mg")
-  call mdl_add_service(pst%s%mdl,MDL_GAUSS_SEIDEL_MG,        pst,C_FUNLOC(r_gauss_seidel_mg),4,0,"gauss_seidel_mg")
-  call mdl_add_service(pst%s%mdl,MDL_RESET_CORRECTION,       pst,C_FUNLOC(r_reset_correction),1,0,"reset_correction")
-  call mdl_add_service(pst%s%mdl,MDL_RESTRICT_RESIDUAL,      pst,C_FUNLOC(r_restrict_residual),1,0,"restrict_residual")
-  call mdl_add_service(pst%s%mdl,MDL_INTERPOLATE_AND_CORRECT,pst,C_FUNLOC(r_interpolate_and_correct),1,0,"interpolate_and_correct")
-  call mdl_add_service(pst%s%mdl,MDL_SET_SCAN_FLAG,          pst,C_FUNLOC(r_set_scan_flag),3,0,"set_scan_flag")
-  call mdl_add_service(pst%s%mdl,MDL_CMP_RESIDUAL_NORM2,     pst,C_FUNLOC(r_cmp_residual_norm2),1,2,"cmp_residual_norm2")
-  call mdl_add_service(pst%s%mdl,MDL_CMP_RHS_NORM2,          pst,C_FUNLOC(r_cmp_rhs_norm2),1,2,"cmp_rhs_norm2")
+  call add_service(pst,MDL_MULTIPOLE_LEAF_CELLS,   s_multipole_leaf_cells,1,0,"multipole_leaf_cells")
+  call add_service(pst,MDL_MULTIPOLE_SPLIT_CELLS,  s_multipole_split_cells,1,0,"multipole_split_cells")
+  call add_service(pst,MDL_RESET_RHO,              s_reset_rho,1,0,"reset_rho")
+  call add_service(pst,MDL_CIC_MULTIPOLE,          s_cic_multipole,1,0,"cic_multipole")
+  call add_service(pst,MDL_CIC_PART,               s_cic_part,0,0,"cic_part")
+  call add_service(pst,MDL_COLLECT_MULTIPOLE,      s_collect_multipole,1,storage_size(pst%s%g%multipole)/32,"collect_multipole")
+  call add_service(pst,MDL_COMPUTE_RHOMAX,         s_compute_rhomax,1,2,"compute_rhomax")
+  call add_service(pst,MDL_BROADCAST_MULTIPOLE,    s_broadcast_multipole,storage_size(pst%s%g%multipole)/32,0,"broadcast_multipole")
+  call add_service(pst,MDL_SAVE_PHI_OLD,           s_save_phi_old,1,0,"save_phi_old")
+  call add_service(pst,MDL_FORCE_ANALYTIC,         s_force_analytic,1,0,"force_analytic")
+  call add_service(pst,MDL_GRADIENT_PHI,           s_gradient_phi,2,0,"gradient_phi")
+  call add_service(pst,MDL_COMPUTE_EPOT,           s_compute_epot,1,2,"compute_epot")
+  call add_service(pst,MDL_MAKE_INITIAL_PHI,       s_make_initial_phi,2,0,"make_initial_phi")
+  call add_service(pst,MDL_RECURRENCE_ON_P,        s_recurrence_on_p,0,0,"recurrence_on_p")
+  call add_service(pst,MDL_RECURRENCE_X_AND_R,     s_recurrence_x_and_r,0,0,"recurrence_x_and_r")
+  call add_service(pst,MDL_CMP_AP_CG,              s_cmp_Ap_cg,1,0,"cmp_Ap_cg")
+  call add_service(pst,MDL_CMP_RESIDUAL_CG,        s_cmp_residual_cg,0,2,"cmp_residual_cg")
+  call add_service(pst,MDL_CMP_R2_CG,              s_cmp_r2_cg,0,2,"cmp_r2_cg")
+  call add_service(pst,MDL_CMP_PAP_CG,             s_cmp_pAp_cg,0,2,"cmp_pAp_cg")
+  call add_service(pst,MDL_INIT_MG,                s_init_mg,1,0,"init_mg")
+  call add_service(pst,MDL_BUILD_MG,               s_build_mg,1,0,"build_mg")
+  call add_service(pst,MDL_CLEANUP_MG,             s_cleanup_mg,1,0,"cleanup_mg")
+  call add_service(pst,MDL_NOCT_USED_MG_MAX,       s_noct_used_mg_max,1,1,"noct_used_mg_max")
+  call add_service(pst,MDL_MAKE_MASK,              s_make_mask,4,0,"make_mask")
+  call add_service(pst,MDL_MAKE_BC_RHS,            s_make_bc_rhs,2,0,"make_bc_rhs")
+  call add_service(pst,MDL_RESTRICT_MASK,          s_restrict_mask,1,1,"restrict_mask")
+  call add_service(pst,MDL_CMP_RESIDUAL_MG,        s_cmp_residual_mg,2,0,"cmp_residual_mg")
+  call add_service(pst,MDL_GAUSS_SEIDEL_MG,        s_gauss_seidel_mg,4,0,"gauss_seidel_mg")
+  call add_service(pst,MDL_RESET_CORRECTION,       s_reset_correction,1,0,"reset_correction")
+  call add_service(pst,MDL_RESTRICT_RESIDUAL,      s_restrict_residual,1,0,"restrict_residual")
+  call add_service(pst,MDL_INTERPOLATE_AND_CORRECT,s_interpolate_and_correct,1,0,"interpolate_and_correct")
+  call add_service(pst,MDL_SET_SCAN_FLAG,          s_set_scan_flag,3,0,"set_scan_flag")
+  call add_service(pst,MDL_CMP_RESIDUAL_NORM2,     s_cmp_residual_norm2,1,2,"cmp_residual_norm2")
+  call add_service(pst,MDL_CMP_RHS_NORM2,          s_cmp_rhs_norm2,1,2,"cmp_rhs_norm2")
 #endif
-  call mdl_add_service(pst%s%mdl,MDL_INIT_RT,                pst,C_FUNLOC(r_init_rt),0,0,"init_rt")
-  call mdl_add_service(pst%s%mdl,MDL_RT_UPLOAD_FINE,         pst,C_FUNLOC(r_rt_upload_fine),1,0,"rt_upload_fine")
-  call mdl_add_service(pst%s%mdl,MDL_RT_INPUT_CONDINIT,      pst,C_FUNLOC(r_rt_input_condinit),1,0,"rt_input_condinit")
-  call mdl_add_service(pst%s%mdl,MDL_RT_INPUT_SOURCE_REGIONS,pst,C_FUNLOC(r_rt_input_source_regions),1,0,"rt_input_source_regions")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_RT,              pst,C_FUNLOC(r_output_rt),flen,0,"output_rt")
-  call mdl_add_service(pst%s%mdl,MDL_RT_GODUNOV_FINE,        pst,C_FUNLOC(r_rt_godunov_fine),1,0,"rt_godunov_fine")
-  call mdl_add_service(pst%s%mdl,MDL_SET_EMISSIVITY,         pst,C_FUNLOC(r_set_emissivity),1,0,"set_emissivity")
-  call mdl_add_service(pst%s%mdl,MDL_STAR_RT_FEEDBACK,       pst,C_FUNLOC(r_star_rt_feedback),1,0,"star_rt_feedback")
-  call mdl_add_service(pst%s%mdl,MDL_SET_RTUNEW,             pst,C_FUNLOC(r_set_rtunew),1,0,"set_rtunew")
-  call mdl_add_service(pst%s%mdl,MDL_SET_RTUOLD,             pst,C_FUNLOC(r_set_rtuold),1,0,"set_rtuold")
-  call mdl_add_service(pst%s%mdl,MDL_RT_NEQ_UPDATES,         pst,C_FUNLOC(r_rt_neq_updates),1,0,"rt_neq_updates")
-  call mdl_add_service(pst%s%mdl,MDL_CHECK_PART_EMISSION,    pst,C_FUNLOC(r_check_part_emission),0,0,"check_part_emission")
-  call mdl_add_service(pst%s%mdl,MDL_INIT_CR,                pst,C_FUNLOC(r_init_cr),0,0,"init_cr")
-  call mdl_add_service(pst%s%mdl,MDL_CR_UPLOAD_FINE,         pst,C_FUNLOC(r_cr_upload_fine),1,0,"cr_upload_fine")
-  call mdl_add_service(pst%s%mdl,MDL_CR_INPUT_CONDINIT,      pst,C_FUNLOC(r_cr_input_condinit),1,0,"cr_input_condinit")
-  call mdl_add_service(pst%s%mdl,MDL_OUTPUT_CR,              pst,C_FUNLOC(r_output_cr),flen,0,"output_cr")
-  call mdl_add_service(pst%s%mdl,MDL_CR_GODUNOV_FINE,        pst,C_FUNLOC(r_cr_godunov_fine),1,0,"cr_godunov_fine")
-  call mdl_add_service(pst%s%mdl,MDL_CR_SOURCE_TERMS,        pst,C_FUNLOC(r_cr_source_terms),1,0,"cr_source_terms")
-  call mdl_add_service(pst%s%mdl,MDL_SET_CRUNEW,             pst,C_FUNLOC(r_set_crunew),1,0,"set_crunew")
-  call mdl_add_service(pst%s%mdl,MDL_SET_CRUOLD,             pst,C_FUNLOC(r_set_cruold),1,0,"set_cruold")
-  call mdl_add_service(pst%s%mdl,MDL_CONSERVE_CR_FLUX,       pst,C_FUNLOC(r_conserve_cr_flux),1,0,"conserve_cr_flux")
-  call mdl_add_service(pst%s%mdl,MDL_CR_UPDATES,             pst,C_FUNLOC(r_cr_updates),1,0,"cr_updates")
-  call mdl_add_service(pst%s%mdl,MDL_BROADCAST_CR_C,         pst,C_FUNLOC(r_broadcast_cr_c),24,0,"broadcast_cr_c")
+  call add_service(pst,MDL_INIT_RT,                s_init_rt,0,0,"init_rt")
+  call add_service(pst,MDL_RT_UPLOAD_FINE,         s_rt_upload_fine,1,0,"rt_upload_fine")
+  call add_service(pst,MDL_RT_INPUT_CONDINIT,      s_rt_input_condinit,1,0,"rt_input_condinit")
+  call add_service(pst,MDL_RT_INPUT_SOURCE_REGIONS,s_rt_input_source_regions,1,0,"rt_input_source_regions")
+  call add_service(pst,MDL_OUTPUT_RT,              s_output_rt,flen,0,"output_rt")
+  call add_service(pst,MDL_RT_GODUNOV_FINE,        s_rt_godunov_fine,1,0,"rt_godunov_fine")
+  call add_service(pst,MDL_SET_EMISSIVITY,         s_set_emissivity,1,0,"set_emissivity")
+  call add_service(pst,MDL_STAR_RT_FEEDBACK,       s_star_rt_feedback,1,0,"star_rt_feedback")
+  call add_service(pst,MDL_SET_RTUNEW,             s_set_rtunew,1,0,"set_rtunew")
+  call add_service(pst,MDL_SET_RTUOLD,             s_set_rtuold,1,0,"set_rtuold")
+  call add_service(pst,MDL_RT_NEQ_UPDATES,         s_rt_neq_updates,1,0,"rt_neq_updates")
+  call add_service(pst,MDL_CHECK_PART_EMISSION,    s_check_part_emission,0,0,"check_part_emission")
+  call add_service(pst,MDL_INIT_CR,                s_init_cr,0,0,"init_cr")
+  call add_service(pst,MDL_CR_UPLOAD_FINE,         s_cr_upload_fine,1,0,"cr_upload_fine")
+  call add_service(pst,MDL_CR_INPUT_CONDINIT,      s_cr_input_condinit,1,0,"cr_input_condinit")
+  call add_service(pst,MDL_OUTPUT_CR,              s_output_cr,flen,0,"output_cr")
+  call add_service(pst,MDL_CR_GODUNOV_FINE,        s_cr_godunov_fine,1,0,"cr_godunov_fine")
+  call add_service(pst,MDL_CR_SOURCE_TERMS,        s_cr_source_terms,1,0,"cr_source_terms")
+  call add_service(pst,MDL_SET_CRUNEW,             s_set_crunew,1,0,"set_crunew")
+  call add_service(pst,MDL_SET_CRUOLD,             s_set_cruold,1,0,"set_cruold")
+  call add_service(pst,MDL_CONSERVE_CR_FLUX,       s_conserve_cr_flux,1,0,"conserve_cr_flux")
+  call add_service(pst,MDL_CR_UPDATES,             s_cr_updates,1,0,"cr_updates")
+  call add_service(pst,MDL_BROADCAST_CR_C,         s_broadcast_cr_c,24,0,"broadcast_cr_c")
 #if defined(_CUDA) || defined(_METAL)
-  call mdl_add_service(pst%s%mdl,MDL_SET_GRID_DEVICE,        pst,C_FUNLOC(r_set_grid_device),0,0,"set_grid_device")
-  call mdl_add_service(pst%s%mdl,MDL_TRANSFER_GRID_HOST,     pst,C_FUNLOC(r_transfer_grid_host),0,0,"transfer_grid_host")
+  call add_service(pst,MDL_SET_GRID_DEVICE,        s_set_grid_device,0,0,"set_grid_device")
+  call add_service(pst,MDL_TRANSFER_GRID_HOST,     s_transfer_grid_host,0,0,"transfer_grid_host")
 #endif
-  call mdl_add_service(pst%s%mdl,MDL_INIT_TURB,              pst,C_FUNLOC(r_init_turb),1,0,"init_turb")
-  call mdl_add_service(pst%s%mdl,MDL_UPDATE_TURB,            pst,C_FUNLOC(r_update_turb),1,0,"update_turb")
-  call mdl_add_service(pst%s%mdl,MDL_DRIVE_TURB,             pst,C_FUNLOC(r_drive_turb),1,0,"drive_turb")
-  call mdl_add_service(pst%s%mdl,MDL_TURB_HYDRO,             pst,C_FUNLOC(r_turb_hydro),1,0,"turb_hydro")
+  call add_service(pst,MDL_INIT_TURB,              s_init_turb,1,0,"init_turb")
+  call add_service(pst,MDL_UPDATE_TURB,            s_update_turb,1,0,"update_turb")
+  call add_service(pst,MDL_DRIVE_TURB,             s_drive_turb,1,0,"drive_turb")
+  call add_service(pst,MDL_TURB_HYDRO,             s_turb_hydro,1,0,"turb_hydro")
 end function worker_init
 !##############################################################
 !##############################################################
@@ -367,9 +277,9 @@ end subroutine mdl_init
 !##############################################################
 subroutine mdl_wait(pst)
   use ramses_commons, only: pst_t
-  use call_back, only: call_back_f, ramses_function
+  use call_back, only: ramses_function
   use mdl_module
-  USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_F_PROCPOINTER, C_PTR, C_LOC, C_F_POINTER
+  USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_F_PROCPOINTER
 #ifndef WITHOUTMPI
   use mpi
 #endif
@@ -379,20 +289,16 @@ subroutine mdl_wait(pst)
 #endif
   type(pst_t)::pst
 
-  type generic
-  end type generic
-
   procedure(ramses_function),pointer::mdl_function
 
 #ifndef WITHOUTMPI
 
-  type(generic),pointer::ipar,opar
   logical::stop_order_received,order_received
   integer::order_id,order_tag=101,output_tag=203,output_id
   integer,dimension(MPI_STATUS_SIZE)::order_status,output_status
   integer::input_size
   integer::output_size,source_cpu,function_id
-  integer,dimension(:),allocatable,target::input_array,output_array
+  integer,dimension(:),allocatable::input_array,output_array
   integer,dimension(1)::dummy
   integer,dimension(1:32)::header
 
@@ -426,10 +332,8 @@ subroutine mdl_wait(pst)
         output_array=0
 
         ! Launch the corresponding call-back function
-        call c_f_pointer(c_loc(input_array),ipar)
-        call c_f_pointer(c_loc(output_array),opar)
         CALL C_F_PROCPOINTER (mdl%callback(function_id), mdl_function)
-        call mdl_function(pst,ipar,input_size,opar,output_size)
+        call mdl_function(pst,input_array,input_size,output_array,output_size)
 
         ! Deallocate input array
         deallocate(input_array)

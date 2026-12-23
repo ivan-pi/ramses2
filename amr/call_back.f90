@@ -1,13 +1,16 @@
 module call_back
 
-  interface
+  abstract interface
+     ! Interface shared by all the services launched by mdl_wait.
+     ! The input and output messages are arrays of input_size and
+     ! output_size integers.
      recursive subroutine ramses_function(pst,input,input_size,output,output_size)
        use ramses_commons, only: pst_t
        type(pst_t)::pst
        integer,VALUE::input_size
        integer::output_size
-       TYPE(*)::input
-       TYPE(*)::output
+       integer,dimension(1:input_size)::input
+       integer,dimension(1:output_size)::output
      end subroutine ramses_function
   end interface
 
@@ -101,5 +104,24 @@ module call_back
   type cache_unpack_f_clump
      procedure(cache_function_unpack_clump),pointer,nopass::proc
   end type cache_unpack_f_clump
+
+contains
+  !##############################################################
+  !##############################################################
+  !##############################################################
+  !##############################################################
+  subroutine add_service(pst,sid,service,input_size,output_size,name)
+    use, intrinsic :: iso_c_binding, only: c_funloc
+    use ramses_commons, only: pst_t
+    use mdl_module, only: mdl_add_service
+    ! Register a service. The compiler checks here that the service has
+    ! the interface that mdl_wait uses to call it.
+    type(pst_t),target::pst
+    integer::sid
+    procedure(ramses_function)::service
+    integer::input_size,output_size ! NOTE: size in units of integer
+    character(len=*)::name
+    call mdl_add_service(pst%s%mdl,sid,pst,c_funloc(service),input_size,output_size,name)
+  end subroutine add_service
 
 end module call_back
