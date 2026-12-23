@@ -367,7 +367,7 @@ subroutine mdl_wait(pst)
   integer::input_size
   integer::output_size,source_cpu,function_id
   integer,dimension(:),allocatable::input_array,output_array
-  integer::input_int,output_int
+  integer::output_int
   real(kind=8)::output_real
   integer,dimension(1)::dummy
   integer,dimension(1:32)::header
@@ -395,29 +395,30 @@ subroutine mdl_wait(pst)
         input_size=header(2)
         output_size=header(3)
 
-        allocate(input_array(1:input_size))
+        ! At least one element, even if the message is empty: call-back functions
+        ! with a scalar integer input are passed input_array(1), which must exist.
+        allocate(input_array(1:max(1,input_size)))
+        input_array=0
         input_array(1:input_size)=mdl%mpi_input_buffer(33:32+input_size)
 
         allocate(output_array(1:output_size))
         output_array=0
 
         ! Launch the corresponding call-back function
-        input_int=0
-        if(input_size>0)input_int=input_array(1)
         select type(service=>mdl%callback(function_id)%s)
         type is(service_none_t)
            call service%f(pst)
         type is(service_int_t)
-           call service%f(pst,input_int,input_size)
+           call service%f(pst,input_array(1),input_size)
         type is(service_msg_t)
            call service%f(pst,input_array,input_size)
         type is(service_int_int_t)
            output_int=0
-           call service%f(pst,input_int,input_size,output_int,output_size)
+           call service%f(pst,input_array(1),input_size,output_int,output_size)
            output_array=transfer(output_int,output_array,output_size)
         type is(service_int_real_t)
            output_real=0
-           call service%f(pst,input_int,input_size,output_real,output_size)
+           call service%f(pst,input_array(1),input_size,output_real,output_size)
            output_array=transfer(output_real,output_array,output_size)
         type is(service_msg_msg_t)
            call service%f(pst,input_array,input_size,output_array,output_size)
