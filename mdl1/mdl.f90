@@ -140,7 +140,6 @@ contains
     class(service_t), intent(in) :: service
     integer :: input_size, output_size ! NOTE: size in units of integer
     character(len=*), intent(in),optional :: name
-    if(allocated(mdl%callback(sid)%s))deallocate(mdl%callback(sid)%s)
     allocate(mdl%callback(sid)%s,source=service)
     mdl%p1opaque(sid) = c_loc(p1)
     mdl%input_size(sid) = input_size
