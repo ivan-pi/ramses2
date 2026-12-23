@@ -1,19 +1,77 @@
 module call_back
+  use mdl_module, only: service_t
 
-  interface
-     recursive subroutine ramses_function(pst,input,input_size,output,output_size)
+  ! Interfaces of the services launched by mdl_wait. Each one has a
+  ! service type below, which mdl_wait selects with SELECT TYPE.
+  ! Services with other argument types need a wrapper (services.f90).
+  ! input_size and output_size are in units of integer.
+  abstract interface
+     recursive subroutine sig_none(pst)
+       use ramses_commons, only: pst_t
+       type(pst_t)::pst
+     end subroutine sig_none
+     recursive subroutine sig_int(pst,input,input_size)
+       use ramses_commons, only: pst_t
+       type(pst_t)::pst
+       integer,VALUE::input_size
+       integer::input
+     end subroutine sig_int
+     recursive subroutine sig_msg(pst,input,input_size)
+       use ramses_commons, only: pst_t
+       type(pst_t)::pst
+       integer,VALUE::input_size
+       integer,dimension(1:input_size)::input
+     end subroutine sig_msg
+     recursive subroutine sig_int_int(pst,input,input_size,output,output_size)
        use ramses_commons, only: pst_t
        type(pst_t)::pst
        integer,VALUE::input_size
        integer::output_size
-       TYPE(*)::input
-       TYPE(*)::output
-     end subroutine ramses_function
+       integer::input
+       integer::output
+     end subroutine sig_int_int
+     recursive subroutine sig_int_real(pst,input,input_size,output,output_size)
+       use ramses_commons, only: pst_t
+       type(pst_t)::pst
+       integer,VALUE::input_size
+       integer::output_size
+       integer::input
+       real(kind=8)::output
+     end subroutine sig_int_real
+     recursive subroutine sig_msg_msg(pst,input,input_size,output,output_size)
+       use ramses_commons, only: pst_t
+       type(pst_t)::pst
+       integer,VALUE::input_size
+       integer::output_size
+       integer,dimension(1:input_size)::input
+       integer,dimension(1:output_size)::output
+     end subroutine sig_msg_msg
   end interface
 
-  type call_back_f
-     procedure(ramses_function),pointer,nopass::proc
-  end type call_back_f
+  ! No message
+  type, extends(service_t) :: service_none_t
+     procedure(sig_none),pointer,nopass::f=>null()
+  end type service_none_t
+  ! Input: one integer
+  type, extends(service_t) :: service_int_t
+     procedure(sig_int),pointer,nopass::f=>null()
+  end type service_int_t
+  ! Input: integer array
+  type, extends(service_t) :: service_msg_t
+     procedure(sig_msg),pointer,nopass::f=>null()
+  end type service_msg_t
+  ! Input and output: one integer each
+  type, extends(service_t) :: service_int_int_t
+     procedure(sig_int_int),pointer,nopass::f=>null()
+  end type service_int_int_t
+  ! Input: one integer, output: one real
+  type, extends(service_t) :: service_int_real_t
+     procedure(sig_int_real),pointer,nopass::f=>null()
+  end type service_int_real_t
+  ! Input and output: integer arrays
+  type, extends(service_t) :: service_msg_msg_t
+     procedure(sig_msg_msg),pointer,nopass::f=>null()
+  end type service_msg_msg_t
 
   abstract interface
      subroutine halo_function(m,ilevel)

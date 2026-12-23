@@ -1,13 +1,21 @@
 module mdl_module
 
   use mdl_parameters
-  USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_FUNPTR, C_PTR
+  USE, INTRINSIC :: ISO_C_BINDING, ONLY: C_PTR
   use amr_commons, only: mesh_t
   use clfind_commons, only: clump_t
 
   type ::comm_buff
      integer(kind=4),dimension(:),allocatable::array
   end type comm_buff
+
+  ! A call-back service. The extensions in call_back.f90 hold a procedure
+  ! pointer with the interface of the service.
+  type, abstract :: service_t
+  end type service_t
+  type :: service_slot_t
+     class(service_t),allocatable::s
+  end type service_slot_t
 
   type :: mdl_t
 
@@ -82,7 +90,7 @@ module mdl_module
      type(comm_buff),dimension(:),allocatable::send_flush_clump
 
      ! Callback functions
-     type(c_funptr),dimension(0:200)::callback
+     type(service_slot_t),dimension(0:200)::callback
      type(c_ptr),dimension(0:200)::p1opaque
      integer(kind=4),dimension(0:200)::input_size, output_size
 
@@ -125,14 +133,15 @@ contains
   !##############################################################
   !##############################################################
   subroutine mdl_add_service(mdl,sid,p1,service,input_size,output_size,name)
-    USE, INTRINSIC :: ISO_C_BINDING, ONLY : C_INT, C_FUNPTR, C_LOC
+    USE, INTRINSIC :: ISO_C_BINDING, ONLY : C_LOC
     type(mdl_t)::mdl
     integer::sid
     type(*),target::p1
-    type(c_funptr), intent(in), value :: service
+    class(service_t), intent(in) :: service
     integer :: input_size, output_size ! NOTE: size in units of integer
     character(len=*), intent(in),optional :: name
-    mdl%callback(sid) = service
+    if(allocated(mdl%callback(sid)%s))deallocate(mdl%callback(sid)%s)
+    allocate(mdl%callback(sid)%s,source=service)
     mdl%p1opaque(sid) = c_loc(p1)
     mdl%input_size(sid) = input_size
     mdl%output_size(sid) = output_size
