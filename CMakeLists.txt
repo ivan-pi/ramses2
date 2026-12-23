@@ -415,6 +415,7 @@ set(fortran_files
   amr/update_time.f90
   amr/amr_step.f90
   amr/adaptive_loop.f90
+  amr/services.f90
   amr/task_manager.f90
   amr/ramses.f90
 

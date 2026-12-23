@@ -8,7 +8,7 @@ boundana.o: amr_commons.o amr_parameters.o hydro_parameters.o
 boundaries.o: amr_commons.o amr_parameters.o cr_parameters.o hydro_parameters.o ramses_commons.o rt_parameters.o
 cache.o: amr_commons.o amr_parameters.o cache_commons.o clfind_commons.o hash.o hilbert.o mdl.o
 cache_commons.o: amr_parameters.o call_back.o cr_parameters.o hydro_parameters.o rt_parameters.o
-call_back.o: amr_commons.o amr_parameters.o clfind_commons.o ramses_commons.o
+call_back.o: amr_commons.o amr_parameters.o clfind_commons.o mdl.o ramses_commons.o
 clfind_commons.o: amr_parameters.o hash.o
 clump_finder.o: amr_parameters.o boundaries.o cache.o cache_commons.o clump_merger.o marshal.o mdl.o mdl_commons.o multigrid_fine_coarse.o nbors_utils.o output_amr.o output_clump.o output_part.o ramses_commons.o
 clump_merger.o: amr_commons.o amr_parameters.o boundaries.o cache.o cache_commons.o clfind_commons.o hash.o hilbert.o marshal.o mdl.o mdl_commons.o nbors_utils.o pm_commons.o ramses_commons.o
@@ -130,6 +130,7 @@ rt_units.o: amr_commons.o amr_parameters.o
 rt_upload.o: amr_commons.o amr_parameters.o cache.o cache_commons.o mdl.o mdl_commons.o nbors_utils.o ramses_commons.o rt_flag.o rt_parameters.o
 rtz_cooling_module.o: amr_commons.o amr_parameters.o charge_exchange_module.o collisional_ionization_module.o constants.o coolrates_module.o cosmic_ray_ionization_module.o dust_recombination_module.o hydro_parameters.o molecules_module.o photoionization_UVB_module.o recombination_module.o rt_parameters.o rtz_coolrates_module.o rtz_module.o
 rtz_coolrates_module.o: amr_commons.o charge_exchange_module.o coolrates_module.o cosmic_ray_ionization_module.o molecules_module.o photoionization_UVB_module.o rt_parameters.o rtz_module.o
+services.o: amr_commons.o clump_finder.o clump_merger.o cooling_fine.o core_clump_output.o core_evolution.o core_formation.o core_merger.o core_retirement.o core_to_star_formation.o courant_fine.o cr_godunov_fine.o cr_init_flow_fine.o cr_input_condinit.o cr_source_terms.o cr_upload.o feedback.o flag_utils.o godunov_fine.o init_amr.o init_cr.o init_hydro.o init_part.o init_refine_basegrid.o init_refine_ramses.o init_refine_restart.o init_rt.o init_time.o init_xion.o input_hydro_condinit.o input_hydro_gadget.o input_hydro_grafic.o input_part.o input_part_ascii.o input_part_gadget.o input_part_grafic.o input_part_ramses.o input_part_restart.o input_part_zoom.o lightcone.o load_balance.o move_fine.o movie.o nbors_utils.o newdt_fine.o output_amr.o output_clump.o output_cr.o output_hydro.o output_part.o output_poisson.o output_rt.o ramses_commons.o read_params.o refine_utils.o rho_fine.o rt_godunov_fine.o rt_init_flow_fine.o rt_input_condinit.o rt_star_feedback.o rt_upload.o sink_evolution.o sink_formation.o sink_mechanical.o sink_merger.o smooth.o source_hydro_fine.o star_formation.o synchro_hydro_fine.o tree_formation.o turb_driving.o turb_hydro.o turb_init.o turb_update.o update_time.o upload.o
 sink_evolution.o: amr_commons.o amr_parameters.o boundaries.o cache.o cache_commons.o constants.o godunov_fine.o hilbert.o hydro_parameters.o marshal.o mdl.o mdl_commons.o nbors_utils.o pm_commons.o ramses_commons.o read_params.o rho_fine.o
 sink_formation.o: amr_commons.o amr_parameters.o cache.o cache_commons.o clfind_commons.o clump_finder.o clump_merger.o constants.o hydro_parameters.o mdl.o mdl_commons.o output_amr.o output_clump.o output_part.o output_poisson.o pm_commons.o ramses_commons.o rngstream.o
 sink_mechanical.o: amr_parameters.o boundaries.o cache.o cache_commons.o constants.o godunov_fine.o hilbert.o hydro_parameters.o marshal.o mdl.o mdl_commons.o nbors_utils.o pm_commons.o ramses_commons.o read_params.o sink_evolution.o
@@ -139,7 +140,7 @@ source_hydro_fine.o: amr_parameters.o boundaries.o cache.o cache_commons.o hydro
 star_formation.o: amr_commons.o amr_parameters.o constants.o hydro_parameters.o input_hydro_condinit.o mdl.o mdl_commons.o pm_commons.o ramses_commons.o rngstream.o rt_spectra.o
 star_formation_common.o: ramses_commons.o rt_spectra.o
 synchro_hydro_fine.o: amr_commons.o amr_parameters.o mdl.o mdl_commons.o ramses_commons.o
-task_manager.o: amr_commons.o amr_parameters.o cache.o cache_commons.o call_back.o clfind_commons.o clump_finder.o clump_merger.o cooling_fine.o core_clump_output.o core_evolution.o core_formation.o core_merger.o core_retirement.o core_to_star_formation.o courant_fine.o cr_godunov_fine.o cr_init_flow_fine.o cr_input_condinit.o cr_source_terms.o cr_upload.o feedback.o flag_utils.o godunov_fine.o hash.o hilbert.o init_amr.o init_cr.o init_hydro.o init_part.o init_refine_basegrid.o init_refine_ramses.o init_refine_restart.o init_rt.o init_time.o init_xion.o input_hydro_condinit.o input_hydro_gadget.o input_hydro_grafic.o input_part.o input_part_ascii.o input_part_gadget.o input_part_grafic.o input_part_ramses.o input_part_restart.o input_part_zoom.o interpol_phi.o lightcone.o load_balance.o mdl.o mdl_commons.o move_fine.o movie.o nbors_utils.o newdt_fine.o output_amr.o output_clump.o output_cr.o output_hydro.o output_part.o output_poisson.o output_rt.o ramses_commons.o read_params.o refine_utils.o rho_fine.o rt_godunov_fine.o rt_init_flow_fine.o rt_input_condinit.o rt_star_feedback.o rt_upload.o sink_evolution.o sink_formation.o sink_mechanical.o sink_merger.o smooth.o source_hydro_fine.o star_formation.o synchro_hydro_fine.o tree_formation.o turb_driving.o turb_hydro.o turb_init.o turb_update.o update_time.o upload.o
+task_manager.o: amr_commons.o amr_parameters.o cache.o cache_commons.o call_back.o clfind_commons.o core_evolution.o core_retirement.o hash.o hilbert.o init_amr.o init_refine_basegrid.o mdl.o mdl_commons.o ramses_commons.o services.o
 test_cooling.o: amr_commons.o amr_parameters.o constants.o cooling_module.o coolrates_module.o hydro_parameters.o init_neq_chem.o neq_cooling_module.o rt_parameters.o
 timer.o: amr_parameters.o color_module.o mdl.o
 tree_formation.o: amr_commons.o amr_parameters.o cache.o cache_commons.o clfind_commons.o clump_finder.o clump_merger.o constants.o hydro_parameters.o mdl.o mdl_commons.o pm_commons.o ramses_commons.o rngstream.o
@@ -176,9 +177,9 @@ newdt_fine.o: metal_runner.o
 phi_fine_cg.o: metal_runner.o
 refine_utils.o: metal_runner.o
 rho_fine.o: metal_runner.o
+services.o: metal_runner.o
 smooth.o: metal_runner.o
 synchro_hydro_fine.o: metal_runner.o
-task_manager.o: metal_runner.o
 timer.o: metal_interface.o
 upload.o: metal_runner.o
 endif
@@ -249,6 +250,7 @@ rt_init_flow_fine.o: gpu_manager.o gpu_neq_cooling.o
 rt_input_condinit.o: gpu_runner.o
 rt_star_feedback.o: gpu_runner.o
 rt_upload.o: gpu_runner.o
+services.o: gpu_manager.o
 sink_evolution.o: gpu_sink.o
 sink_formation.o: gpu_clump.o
 sink_mechanical.o: gpu_sink.o
@@ -258,7 +260,6 @@ source_hydro_fine.o: gpu_runner.o
 star_formation.o: gpu_manager.o gpu_runner.o
 star_formation_common.o: gpu_manager.o
 synchro_hydro_fine.o: gpu_runner.o
-task_manager.o: gpu_manager.o
 tree_formation.o: gpu_clump.o
 turb_driving.o: gpu_runner.o
 turb_hydro.o: gpu_runner.o
@@ -316,8 +317,8 @@ multigrid_fine_coarse.o: amr_commons.o amr_parameters.o boundaries.o cache.o cac
 multigrid_fine_commons.o: amr_commons.o amr_parameters.o boundaries.o cache.o cache_commons.o hash.o hilbert.o interpol_phi.o mdl.o mdl_commons.o multigrid_fine_coarse.o nbors_utils.o phi_fine_cg.o poisson_parameters.o ramses_commons.o
 phi_fine_cg.o: amr_commons.o amr_parameters.o boundaries.o cache.o cache_commons.o call_back.o interpol_phi.o mdl.o mdl_commons.o nbors_utils.o ramses_commons.o
 rho_fine.o: amr_commons.o amr_parameters.o cache.o cache_commons.o hilbert.o mdl.o mdl_commons.o multigrid_fine_coarse.o nbors_utils.o pm_commons.o pm_parameters.o ramses_commons.o
+services.o: amr_commons.o force_fine.o interpol_phi.o multigrid_fine_coarse.o multigrid_fine_commons.o phi_fine_cg.o rho_fine.o
 sink_formation.o: rho_fine.o
-task_manager.o: force_fine.o multigrid_fine_coarse.o multigrid_fine_commons.o phi_fine_cg.o rho_fine.o
 tree_formation.o: rho_fine.o
 endif
 
