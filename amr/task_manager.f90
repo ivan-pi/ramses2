@@ -398,7 +398,6 @@ subroutine mdl_wait(pst)
         ! At least one element, even if the message is empty: call-back functions
         ! with a scalar integer input are passed input_array(1), which must exist.
         allocate(input_array(1:max(1,input_size)))
-        input_array=0
         input_array(1:input_size)=mdl%mpi_input_buffer(33:32+input_size)
 
         allocate(output_array(1:output_size))
